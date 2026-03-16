@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required, immutable)
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - createdAt: string (required, immutable)
+    //
+    // Collection: resumeAnalyses
+    // Document ID: {analysisId}
+    // Fields:
+    //   - userId: string (required, immutable)
+    //   - fileName: string (required)
+    //   - score: number (required)
+    //   - interviewProbability: string (required)
+    //   - interviewProbabilityReason: string (required)
+    //   - hrFirstImpression: string (required)
+    //   - strengths: list (required)
+    //   - weaknesses: list (required)
+    //   - atsKeywords: map (required)
+    //   - sectionEvaluation: list (required)
+    //   - improvementSuggestions: list (required)
+    //   - strongerBulletPoints: list (required)
+    //   - finalVerdict: string (required)
+    //   - createdAt: string (required, immutable)
+    //
+    // ===============================================================
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function uidUnchanged(field) {
+      return !('field' in request.resource.data) || request.resource.data[field] == request.auth.uid;
+    }
+
+    function uidNotModified(field) {
+      return !('field' in request.resource.data) || request.resource.data[field] == resource.data[field];
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'name', 'email', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.createdAt is string;
+    }
+
+    function isValidResumeAnalysis(data) {
+      return hasOnlyAllowedFields([
+               'userId', 'fileName', 'score', 'interviewProbability', 'interviewProbabilityReason',
+               'hrFirstImpression', 'strengths', 'weaknesses', 'atsKeywords', 'sectionEvaluation',
+               'improvementSuggestions', 'strongerBulletPoints', 'finalVerdict', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() < 100 &&
+             data.fileName is string && data.fileName.size() > 0 && data.fileName.size() < 255 &&
+             data.score is number && data.score >= 0 && data.score <= 100 &&
+             data.interviewProbability is string && data.interviewProbability.size() < 100 &&
+             data.interviewProbabilityReason is string && data.interviewProbabilityReason.size() < 2000 &&
+             data.hrFirstImpression is string && data.hrFirstImpression.size() < 2000 &&
+             data.strengths is list && data.strengths.size() <= 50 &&
+             data.weaknesses is list && data.weaknesses.size() <= 50 &&
+             data.atsKeywords is map &&
+             data.sectionEvaluation is list && data.sectionEvaluation.size() <= 20 &&
+             data.improvementSuggestions is list && data.improvementSuggestions.size() <= 50 &&
+             data.strongerBulletPoints is list && data.strongerBulletPoints.size() <= 50 &&
+             data.finalVerdict is string && data.finalVerdict.size() < 2000 &&
+             data.createdAt is string;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && uidUnchanged('uid');
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && uidNotModified('uid') && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /resumeAnalyses/{analysisId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidResumeAnalysis(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update: if isDocOwner() && isValidResumeAnalysis(request.resource.data) && uidNotModified('userId') && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isDocOwner();
+    }
+  }
+}

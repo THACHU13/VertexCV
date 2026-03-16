@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A registered user of the AI Resume Analyzer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique user ID from Firebase Auth."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the user account was created."
+        }
+      },
+      "required": ["uid", "name", "email", "createdAt"]
+    },
+    "ResumeAnalysis": {
+      "title": "ResumeAnalysis",
+      "description": "An AI analysis result for a resume.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who uploaded the resume."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The name of the uploaded resume file."
+        },
+        "score": {
+          "type": "number",
+          "description": "The overall score out of 100."
+        },
+        "interviewProbability": {
+          "type": "string",
+          "description": "The probability of getting an interview."
+        },
+        "interviewProbabilityReason": {
+          "type": "string",
+          "description": "The reason for the probability."
+        },
+        "hrFirstImpression": {
+          "type": "string",
+          "description": "The HR first impression."
+        },
+        "strengths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of strengths."
+        },
+        "weaknesses": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of weaknesses."
+        },
+        "atsKeywords": {
+          "type": "object",
+          "properties": {
+            "present": { "type": "array", "items": { "type": "string" } },
+            "missing": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "sectionEvaluation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "section": { "type": "string" },
+              "feedback": { "type": "string" }
+            }
+          }
+        },
+        "improvementSuggestions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "strongerBulletPoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "original": { "type": "string" },
+              "improved": { "type": "string" }
+            }
+          }
+        },
+        "finalVerdict": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the analysis was performed."
+        }
+      },
+      "required": [
+        "userId", "fileName", "score", "interviewProbability", "interviewProbabilityReason",
+        "hrFirstImpression", "strengths", "weaknesses", "atsKeywords", "sectionEvaluation",
+        "improvementSuggestions", "strongerBulletPoints", "finalVerdict", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles."
+    },
+    "/resumeAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/ResumeAnalysis" },
+      "description": "Stores all resume analyses."
+    }
+  }
+}

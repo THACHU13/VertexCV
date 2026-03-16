@@ -1,0 +1,5 @@
+{
+  "name": "AI Resume Analyzer",
+  "description": "Evaluates resumes like an experienced HR recruiter and an ATS, providing detailed feedback and improvement suggestions.",
+  "requestFramePermissions": []
+}
